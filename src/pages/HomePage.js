@@ -9,7 +9,7 @@ import {
 } from "framer-motion";
 
 import RevealText from "../components/RevealText";
-import Marquee from "../components/Marquee";
+import HomeHero from "../components/HomeHero";
 import MagneticButton from "../components/MagneticButton";
 import Stats from "../components/Stats";
 import ImageMarquee from "../components/ImageMarquee";
@@ -26,18 +26,6 @@ const ease = [0.22, 1, 0.36, 1];
 function HomePage() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.startsWith("he") ? "he" : "en";
-  const reduced = useReducedMotion();
-
-  /* ---------- Hero parallax ---------- */
-  const heroRef = useRef(null);
-  const { scrollYProgress: heroProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-  const heroBgY = useTransform(heroProgress, [0, 1], ["0%", reduced ? "0%" : "20%"]);
-  const heroBgScale = useTransform(heroProgress, [0, 1], [1, reduced ? 1 : 1.18]);
-  const heroFade = useTransform(heroProgress, [0, 1], [1, 0.35]);
-  const heroVeil = useTransform(heroProgress, [0, 1], [0.4, 0.85]);
 
   /* ---------- Showcase + stats ---------- */
   const { projects } = useProjects();
@@ -66,100 +54,7 @@ function HomePage() {
     <div className="rm-home">
       <SEO path="/" />
       {/* ============== HERO ============== */}
-      <section ref={heroRef} className="rm-hero">
-        <motion.div
-          className="rm-hero__bg"
-          style={{
-            y: heroBgY,
-            scale: heroBgScale,
-            backgroundImage: "url('/images/hero-bg1.jpg')",
-          }}
-        />
-        <motion.div className="rm-hero__veil" style={{ opacity: heroVeil }} />
-
-        <motion.div className="rm-hero__inner" style={{ opacity: heroFade }}>
-          <motion.span
-            className="rm-hero__eyebrow"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease, delay: 0.4 }}
-          >
-            {t("home.heroEyebrow")}
-          </motion.span>
-
-          <h1 className="rm-hero__title">
-            <RevealText delay={0.55} stagger={0.1}>{t("home.heroTitle1")}</RevealText>
-            <RevealText
-              as="span"
-              className="is-italic"
-              delay={0.7}
-              stagger={0.1}
-            >
-              {t("home.heroTitle2")}
-            </RevealText>
-            <RevealText delay={0.85} stagger={0.1}>{t("home.heroTitle3")}</RevealText>
-          </h1>
-
-          <motion.p
-            className="rm-hero__sub"
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, ease, delay: 1.2 }}
-          >
-            {t("home.heroSubtitle")}
-          </motion.p>
-
-          <motion.div
-            className="rm-hero__actions"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease, delay: 1.45 }}
-          >
-            <MagneticButton>
-              <Link to="/projects" className="rm-btn rm-btn--ghost-light">
-                <span>{t("home.heroProjectsBtn")}</span>
-                <i aria-hidden>↗</i>
-              </Link>
-            </MagneticButton>
-            <MagneticButton>
-              <Link to="/form" className="rm-btn rm-btn--solid-light">
-                <span>{t("home.heroBookBtn")}</span>
-              </Link>
-            </MagneticButton>
-          </motion.div>
-        </motion.div>
-
-        <div className="rm-hero__bottom-marquee">
-          <Marquee speed={45}>
-            <span>Interior Architecture</span>
-            <span className="rm-marquee__dot">●</span>
-            <span>Residential</span>
-            <span className="rm-marquee__dot">●</span>
-            <span>Commercial</span>
-            <span className="rm-marquee__dot">●</span>
-            <span>Hospitality</span>
-            <span className="rm-marquee__dot">●</span>
-            <span>Revit Studio</span>
-            <span className="rm-marquee__dot">●</span>
-          </Marquee>
-        </div>
-
-        <motion.div
-          className="rm-hero__meta"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1, delay: 1.7 }}
-        >
-          <div className="rm-hero__signature">
-            <span>RM</span>
-            <em>Design Studio</em>
-          </div>
-          <div className="rm-hero__scroll">
-            <span></span>
-            {t("home.scroll")}
-          </div>
-        </motion.div>
-      </section>
+      <HomeHero />
 
       {/* ============== MANIFESTO ============== */}
       <section className="rm-section rm-manifesto">

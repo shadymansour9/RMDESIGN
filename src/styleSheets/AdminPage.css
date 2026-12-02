@@ -648,6 +648,7 @@
   grid-template-columns: 2fr 1fr 1fr;
   gap: 0.8rem;
 }
+.rm-admin__row.rm-admin__row--2 { grid-template-columns: 1fr 1fr; }
 
 .rm-admin__input,
 .rm-admin__select,
@@ -845,6 +846,7 @@
   .rm-admin__area { flex: 1; }
   .rm-admin__row { grid-template-columns: 1fr 1fr; }
   .rm-admin__row > :first-child { grid-column: 1 / -1; }
+  .rm-admin__row.rm-admin__row--2 { grid-template-columns: 1fr; }
   .rm-admin__cover { grid-template-columns: 1fr; }
   .rm-admin__gallery { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
 }

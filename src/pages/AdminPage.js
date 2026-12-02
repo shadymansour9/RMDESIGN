@@ -34,6 +34,7 @@ const blankCourse = () => ({
   sessions: { en: "", he: "" },
   duration: { en: "", he: "" },
   sections: [],
+  seats: { left: "", total: "" },
   countdown: {
     enabled: false,
     targetISO: "",
@@ -184,8 +185,11 @@ function Editor({ user, onSignOut }) {
   };
 
   /* Build the tab row dynamically. Order:
-     הכותרת → כל הקורסים → עדויות → "+ הוסף קורס" pseudo-tab */
-  const courses = Array.isArray(content?.courses) ? content.courses : [];
+     הכותרת → כל הקורסים → "+ הוסף קורס" pseudo-tab */
+  const courses = useMemo(
+    () => (Array.isArray(content?.courses) ? content.courses : []),
+    [content?.courses]
+  );
   const tabs = useMemo(() => {
     const courseTabs = courses.map((c, i) => {
       const labelText =
@@ -199,7 +203,6 @@ function Editor({ user, onSignOut }) {
     return [
       { key: "hero", label: "כותרת", type: "section" },
       ...courseTabs,
-      { key: "testimonials", label: "עדויות", type: "section" },
       { key: "__add", label: "+ הוסף קורס", type: "action" },
     ];
   }, [courses]);
@@ -272,7 +275,6 @@ function Editor({ user, onSignOut }) {
 
       <section className="rm-admin__section">
         {activeTab === "hero" && <HeroSection content={content} update={update} />}
-        {activeTab === "testimonials" && <TestimonialsSection content={content} update={update} />}
         {activeTab.startsWith("course:") && (
           <CourseSingleEditor
             content={content}
@@ -338,6 +340,57 @@ function CountdownEditor({ value, onChange }) {
         value={v.label}
         onChange={(label) => onChange({ ...v, label })}
       />
+    </div>
+  );
+}
+
+/* ---------- Seats ("X seats left") editor ---------- */
+function SeatsEditor({ value, onChange }) {
+  const v = value || {};
+  const clean = (raw) => {
+    if (raw === "") return "";
+    const n = Math.max(0, Math.floor(Number(raw)));
+    return Number.isFinite(n) ? n : "";
+  };
+  const left = v.left === undefined || v.left === null ? "" : v.left;
+  const total = v.total === undefined || v.total === null ? "" : v.total;
+  const totalTooSmall = total !== "" && left !== "" && Number(total) < Number(left);
+
+  return (
+    <div className="rm-admin__countdown-block">
+      <h3 className="rm-admin__h3">מקומות במחזור הקרוב</h3>
+      <div className="rm-admin__row rm-admin__row--2">
+        <label className="rm-admin__field">
+          <span>כמה מקומות נשארו</span>
+          <input
+            type="number"
+            min="0"
+            inputMode="numeric"
+            className="rm-admin__input"
+            value={left}
+            placeholder="ריק = לא מוצג"
+            onChange={(e) => onChange({ ...v, left: clean(e.target.value) })}
+          />
+          <small>0 = "המחזור מלא" (עם הזמנה לרשימת המתנה). ריק = לא מוצג באתר.</small>
+        </label>
+        <label className="rm-admin__field">
+          <span>סה"כ מקומות במחזור (אופציונלי)</span>
+          <input
+            type="number"
+            min="0"
+            inputMode="numeric"
+            className="rm-admin__input"
+            value={total}
+            placeholder="לדוגמה 12"
+            onChange={(e) => onChange({ ...v, total: clean(e.target.value) })}
+          />
+          <small>
+            {totalTooSmall
+              ? "⚠ הסה\"כ קטן ממספר המקומות שנשארו — פס ההתקדמות לא יוצג."
+              : "אם ממולא — יוצג פס שמראה כמה מקומות כבר נתפסו."}
+          </small>
+        </label>
+      </div>
     </div>
   );
 }
@@ -486,120 +539,15 @@ function CourseSingleEditor({ content, update, courseId, onDeleted }) {
         ))}
       </div>
 
+      <SeatsEditor
+        value={course.seats}
+        onChange={(next) => handleField("seats", next)}
+      />
+
       <CountdownEditor
         value={course.countdown}
         onChange={(next) => handleField("countdown", next)}
       />
-    </div>
-  );
-}
-
-/* ---------- Testimonials ---------- */
-function TestimonialsSection({ content, update }) {
-  const list = Array.isArray(content.testimonials) ? content.testimonials : [];
-  const writeList = (next) => update("testimonials", next);
-
-  const handleAdd = () => {
-    writeList([
-      ...list,
-      { id: newId("t"), name: "", course: "", quote: { en: "", he: "" } },
-    ]);
-  };
-
-  const handleRemove = (idx) => {
-    if (!window.confirm("למחוק את העדות הזאת?")) return;
-    writeList(list.filter((_, i) => i !== idx));
-  };
-
-  const handleField = (idx, field, value) => {
-    writeList(list.map((item, i) => (i === idx ? { ...item, [field]: value } : item)));
-  };
-
-  const handleQuote = (idx, locale, value) => {
-    writeList(list.map((item, i) => (
-      i === idx
-        ? { ...item, quote: { ...(item.quote || {}), [locale]: value } }
-        : item
-    )));
-  };
-
-  return (
-    <div className="rm-admin__grid">
-      <div className="rm-admin__testimonials-head">
-        <h2 className="rm-admin__h2">עדויות</h2>
-        <button type="button" className="rm-admin__btn" onClick={handleAdd}>
-          + הוסף עדות
-        </button>
-      </div>
-
-      {list.length === 0 && (
-        <p className="rm-admin__hint-block">
-          אין עדויות עדיין. לחץ/י "הוסף עדות" כדי להתחיל. אם המערך נשאר ריק, הסקשן באתר יוסתר אוטומטית.
-        </p>
-      )}
-
-      {list.map((item, idx) => (
-        <div key={item.id || idx} className="rm-admin__testimonial">
-          <div className="rm-admin__testimonial-head">
-            <span className="rm-admin__testimonial-tag">עדות #{idx + 1}</span>
-            <button
-              type="button"
-              className="rm-admin__icon-btn"
-              onClick={() => handleRemove(idx)}
-              aria-label="מחק עדות"
-              title="מחק עדות"
-            >
-              ×
-            </button>
-          </div>
-
-          <label className="rm-admin__field">
-            <span>שם</span>
-            <input
-              type="text"
-              value={item.name || ""}
-              onChange={(e) => handleField(idx, "name", e.target.value)}
-              placeholder="לדוגמה: שרה כהן"
-            />
-          </label>
-
-          <label className="rm-admin__field">
-            <span>קורס</span>
-            <input
-              type="text"
-              value={item.course || ""}
-              onChange={(e) => handleField(idx, "course", e.target.value)}
-              placeholder="לדוגמה: Revit for Careers"
-            />
-          </label>
-
-          <label className="rm-admin__field">
-            <span>ציטוט</span>
-            <div className="rm-admin__pair">
-              <textarea
-                rows={3}
-                placeholder="English quote"
-                value={item.quote?.en || ""}
-                onChange={(e) => handleQuote(idx, "en", e.target.value)}
-                dir="ltr"
-              />
-              <textarea
-                rows={3}
-                placeholder="ציטוט בעברית"
-                value={item.quote?.he || ""}
-                onChange={(e) => handleQuote(idx, "he", e.target.value)}
-                dir="rtl"
-              />
-            </div>
-          </label>
-        </div>
-      ))}
-
-      {list.length > 0 && (
-        <button type="button" className="rm-admin__btn rm-admin__btn--ghost" onClick={handleAdd}>
-          + הוסף עדות נוספת
-        </button>
-      )}
     </div>
   );
 }

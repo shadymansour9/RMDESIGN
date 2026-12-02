@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import emailjs from "emailjs-com";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
-import RevealText from "../components/RevealText";
 import MagneticButton from "../components/MagneticButton";
 import SEO from "../components/SEO";
 import CountdownTimer from "../components/CountdownTimer";
+import BimJourney from "../components/BimJourney";
 import useFormContent from "../hooks/useFormContent";
 import { pickLocale } from "../data/formDefaults";
 import "../styleSheets/FormPage.css";
@@ -80,7 +80,10 @@ function FormPage() {
   const [registrantName, setRegistrantName] = useState("");
 
   const { content } = useFormContent();
-  const courses = Array.isArray(content.courses) ? content.courses : [];
+  const courses = useMemo(
+    () => (Array.isArray(content.courses) ? content.courses : []),
+    [content.courses]
+  );
 
   // Selected course id — kept in sync with the courses array.
   const [selectedId, setSelectedId] = useState(courses[0]?.id || "");
@@ -97,6 +100,23 @@ function FormPage() {
 
   const selectedCourse = courses.find((c) => c.id === selectedId) || null;
   const courseLabel = pickLocale(selectedCourse?.label, lang) || selectedId;
+  const selectedSeats = getSeats(selectedCourse);
+  const selectedIndex = courses.findIndex((c) => c.id === selectedId);
+
+  // "Register for this course" inside a panel → bring the form into view and focus it.
+  const formCardRef = useRef(null);
+  const goToForm = () => {
+    const el = formCardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const inView = rect.top >= 0 && rect.top < window.innerHeight * 0.6;
+    if (!inView) {
+      const y = rect.top + window.scrollY - 96;
+      if (window.__lenis) window.__lenis.scrollTo(y);
+      else window.scrollTo({ top: y, behavior: "smooth" });
+    }
+    setTimeout(() => document.getElementById("name")?.focus({ preventScroll: true }), inView ? 0 : 900);
+  };
 
   const subjectLine = registrantName
     ? `🎓 הרשמה חדשה: ${registrantName} — ${courseLabel}`
@@ -141,38 +161,17 @@ function FormPage() {
         path="/form"
       />
 
-      {/* HERO */}
-      <section className="rm-form__hero">
-        <motion.div
-          className="rm-form__hero-bg"
-          style={{ backgroundImage: "url('/images/hero-bg1.jpg')" }}
-          initial={{ scale: 1.15 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 1.6, ease }}
-        />
-        <div className="rm-form__hero-veil" />
-        <div className="rm-container rm-form__hero-inner">
-          <motion.span
-            className="rm-eyebrow rm-eyebrow--light"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.3, ease }}
-          >
-            Revit · {lang === "he" ? "קורסים מקצועיים" : "Professional Courses"}
-          </motion.span>
-          <h1 className="rm-form__hero-title">
-            <RevealText delay={0.45}>{pickLocale(content.hero?.title, lang)}</RevealText>
-          </h1>
-          <motion.p
-            className="rm-form__hero-sub"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 1.1, ease }}
-          >
-            {pickLocale(content.hero?.subtitle, lang)}
-          </motion.p>
-        </div>
-      </section>
+      {/* HERO — the Revit workflow model builds itself (title/subtitle from the admin) */}
+      <BimJourney
+        lang={lang}
+        onBook={goToForm}
+        hero={{
+          eyebrow:
+            pickLocale(content.hero?.title, lang) ||
+            `Revit · ${lang === "he" ? "קורסים מקצועיים" : "Professional Courses"}`,
+          sub: pickLocale(content.hero?.subtitle, lang),
+        }}
+      />
 
       {/* CONTENT */}
       <div className="rm-form__content">
@@ -208,6 +207,8 @@ function FormPage() {
                 <div className="rm-tabs" role="tablist">
                   {courses.map((c, i) => {
                     const active = selectedId === c.id;
+                    const seats = getSeats(c);
+                    const meta = pickLocale(c.sessions, lang);
                     return (
                       <button
                         key={c.id}
@@ -217,12 +218,20 @@ function FormPage() {
                         onClick={() => setSelectedId(c.id)}
                         className={`rm-tab ${active ? "is-active" : ""}`}
                       >
-                        <span className="rm-tab__num">
-                          {String(i + 1).padStart(2, "0")}
+                        <span className="rm-tab__top">
+                          <span className="rm-tab__num">{pad2(i + 1)}</span>
+                          {seats && (
+                            <span className={`rm-tab__seats ${seatsTone(seats)}`}>
+                              <i aria-hidden />
+                              {seatsText(seats, lang, "short")}
+                            </span>
+                          )}
                         </span>
                         <span className="rm-tab__label">
                           {pickLocale(c.label, lang)}
                         </span>
+                        {meta && <span className="rm-tab__meta">{meta}</span>}
+                        <span className="rm-tab__arrow" aria-hidden>{lang === "he" ? "↖" : "↗"}</span>
                         {active && (
                           <motion.span
                             className="rm-tab__indicator"
@@ -246,7 +255,13 @@ function FormPage() {
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.5, ease }}
                 >
-                  <CoursePanel course={selectedCourse} lang={lang} />
+                  <CoursePanel
+                    course={selectedCourse}
+                    index={selectedIndex}
+                    total={courses.length}
+                    lang={lang}
+                    onBook={goToForm}
+                  />
                 </motion.div>
               </AnimatePresence>
             </>
@@ -255,6 +270,7 @@ function FormPage() {
 
         {/* FORM */}
         <motion.div
+          ref={formCardRef}
           className="rm-form-card"
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -309,6 +325,17 @@ function FormPage() {
             )}
             <FloatingField id="message" name="message" multiline label={t("form.labels.message")} lang={lang} />
 
+            {selectedSeats && (
+              <p className={`rm-form__seats ${seatsTone(selectedSeats)}`}>
+                <i aria-hidden />
+                <span>
+                  {seatsText(selectedSeats, lang, "short")}
+                  {" · "}
+                  <b>{courseLabel}</b>
+                </span>
+              </p>
+            )}
+
             <MagneticButton>
               <button type="submit" className="rm-form__submit" disabled={isSubmitting}>
                 <span>{isSubmitting ? t("form.submitting") : t("form.submit")}</span>
@@ -344,9 +371,6 @@ function FormPage() {
         </motion.div>
       </div>
 
-      {/* TESTIMONIALS */}
-      <TestimonialsSection items={content.testimonials} lang={lang} t={t} />
-
       {/* FOOTER */}
       <div className="rm-form-page__footer">
         <div className="rm-container rm-form-page__footer-inner">
@@ -364,55 +388,6 @@ function FormPage() {
         </div>
       </div>
     </div>
-  );
-}
-
-/* ---------- Testimonials section ---------- */
-function TestimonialsSection({ items, lang, t }) {
-  const list = Array.isArray(items) ? items.filter(Boolean) : [];
-  if (list.length === 0) return null;
-
-  return (
-    <section className="rm-testimonials">
-      <div className="rm-container">
-        <motion.header
-          className="rm-testimonials__head"
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: 0.8, ease }}
-        >
-          <span className="rm-eyebrow">{t("form.testimonials.eyebrow")}</span>
-          <h2 className="rm-testimonials__title">
-            <RevealText>{t("form.testimonials.title")}</RevealText>
-          </h2>
-        </motion.header>
-
-        <div className="rm-testimonials__grid">
-          {list.map((tst, i) => {
-            const quote = pickLocale(tst?.quote, lang);
-            if (!quote && !tst?.name) return null;
-            return (
-              <motion.figure
-                key={tst.id || i}
-                className="rm-testimonial"
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.8, ease, delay: i * 0.08 }}
-              >
-                <div className="rm-testimonial__mark" aria-hidden>"</div>
-                {quote && <blockquote className="rm-testimonial__quote">{quote}</blockquote>}
-                <figcaption className="rm-testimonial__author">
-                  {tst.name && <span className="rm-testimonial__name">{tst.name}</span>}
-                  {tst.course && <span className="rm-testimonial__course">{tst.course}</span>}
-                </figcaption>
-              </motion.figure>
-            );
-          })}
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -460,9 +435,91 @@ function CourseCountdown({ countdown, lang }) {
   );
 }
 
-function CoursePanel({ course, lang }) {
+/* ---------- Seats left ("only 4 seats left") ---------- */
+const pad2 = (n) => String(n).padStart(2, "0");
+
+/** Normalised seats info for a course, or null when the admin left it empty. */
+function getSeats(course) {
+  const s = course?.seats;
+  if (!s || s.left === "" || s.left == null) return null;
+  const left = Number(s.left);
+  if (!Number.isFinite(left) || left < 0) return null;
+  const total = Number(s.total);
+  const hasTotal = s.total !== "" && s.total != null && Number.isFinite(total) && total > 0 && total >= left;
+  return { left, total: hasTotal ? total : null };
+}
+
+const seatsTone = (seats) =>
+  seats.left === 0 ? "is-full" : seats.left <= 3 ? "is-low" : "";
+
+function seatsText(seats, lang, size = "long") {
+  const he = lang === "he";
+  const { left } = seats;
+  if (size === "short") {
+    if (left === 0) return he ? "המחזור מלא" : "Full";
+    if (left === 1) return he ? "מקום אחרון" : "Last seat";
+    return he ? `נשארו ${left} מקומות` : `${left} seats left`;
+  }
+  if (left === 0) {
+    return he
+      ? "המחזור הקרוב מלא — השאירו פרטים ונעדכן כשייפתח מקום או מחזור חדש"
+      : "The next cohort is full — leave your details and we'll let you know when a seat opens";
+  }
+  if (left === 1) return he ? "נשאר מקום אחרון במחזור הקרוב" : "Only one seat left in the next cohort";
+  if (left <= 3) return he ? `נשארו רק ${left} מקומות במחזור הקרוב` : `Only ${left} seats left in the next cohort`;
+  return he ? `נשארו ${left} מקומות במחזור הקרוב` : `${left} seats left in the next cohort`;
+}
+
+function SeatsMeter({ seats, lang }) {
+  if (!seats) return null;
+  const taken = seats.total ? seats.total - seats.left : 0;
+  return (
+    <div className={`rm-seats ${seatsTone(seats)}`}>
+      <div className="rm-seats__row">
+        <span className="rm-seats__dot" aria-hidden />
+        <span className="rm-seats__text">{seatsText(seats, lang)}</span>
+        {seats.total && (
+          <span className="rm-seats__count">
+            <b>{taken}/{seats.total}</b> {lang === "he" ? "נתפסו" : "taken"}
+          </span>
+        )}
+      </div>
+      {seats.total && (
+        <div
+          className="rm-seats__bar"
+          role="img"
+          aria-label={lang === "he"
+            ? `${taken} מתוך ${seats.total} מקומות נתפסו`
+            : `${taken} of ${seats.total} seats taken`}
+        >
+          <motion.span
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: taken / seats.total }}
+            transition={{ duration: 1.2, ease, delay: 0.25 }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+const IconCalendar = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+    <rect x="2" y="3" width="12" height="11" rx="1.5" />
+    <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" strokeLinecap="round" />
+  </svg>
+);
+const IconClock = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+    <circle cx="8" cy="8" r="6.2" />
+    <path d="M8 4.6V8l2.3 1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+function CoursePanel({ course, index, total, lang, onBook }) {
   if (!course) return null;
 
+  const he = lang === "he";
   const pl = (v) => pickLocale(v, lang);
   const introText = pl(course.intro);
   const introParagraphs = introText
@@ -472,14 +529,38 @@ function CoursePanel({ course, lang }) {
   const sessions = pl(course.sessions);
   const duration = pl(course.duration);
   const hasMeta = Boolean(sessions || duration);
+  const seats = getSeats(course);
+  const label = pl(course.label);
 
-  const sections = Array.isArray(course.sections) ? course.sections : [];
+  const sections = (Array.isArray(course.sections) ? course.sections : [])
+    .map((section) => ({
+      heading: pl(section?.heading),
+      items: Array.isArray(section?.items?.[lang])
+        ? section.items[lang]
+        : (Array.isArray(section?.items?.en) ? section.items.en : []),
+    }))
+    .filter((s) => s.heading || s.items.length > 0);
 
   return (
     <>
-      <CourseCountdown countdown={course.countdown} lang={lang} />
+      {index >= 0 && total > 1 && (
+        <div className="rm-course__kicker">
+          <span>{he ? "מסלול" : "Track"}</span>
+          <b>{pad2(index + 1)} / {pad2(total)}</b>
+        </div>
+      )}
 
       <h3>{pl(course.title)}</h3>
+
+      {hasMeta && (
+        <div className="rm-tab-panel__meta">
+          {sessions && <span><IconCalendar />{sessions}</span>}
+          {duration && <span><IconClock />{duration}</span>}
+        </div>
+      )}
+
+      <SeatsMeter seats={seats} lang={lang} />
+      <CourseCountdown countdown={course.countdown} lang={lang} />
 
       {introParagraphs.map((para, i) => (
         // HTML allowed in intro for inline emphasis (e.g. <strong>)
@@ -487,31 +568,30 @@ function CoursePanel({ course, lang }) {
         <p key={i} dangerouslySetInnerHTML={{ __html: para }} />
       ))}
 
-      {hasMeta && (
-        <div className="rm-tab-panel__meta">
-          {sessions && <span>📆 {sessions}</span>}
-          {duration && <span>🕐 {duration}</span>}
+      {sections.map((section, idx) => (
+        <div className="rm-course__section" key={idx}>
+          {section.heading && (
+            <h4>
+              <em>{pad2(idx + 1)}</em>
+              {section.heading}
+            </h4>
+          )}
+          {section.items.length > 0 && (
+            <ul>
+              {section.items.map((it, i) => <li key={i}>{it}</li>)}
+            </ul>
+          )}
         </div>
-      )}
+      ))}
 
-      {sections.map((section, idx) => {
-        const heading = pl(section?.heading);
-        const items = Array.isArray(section?.items?.[lang])
-          ? section.items[lang]
-          : (Array.isArray(section?.items?.en) ? section.items.en : []);
-
-        if (!heading && items.length === 0) return null;
-        return (
-          <React.Fragment key={idx}>
-            {heading && <h4>{heading}</h4>}
-            {items.length > 0 && (
-              <ul>
-                {items.map((it, i) => <li key={i}>{it}</li>)}
-              </ul>
-            )}
-          </React.Fragment>
-        );
-      })}
+      <button type="button" className="rm-course__cta" onClick={onBook}>
+        <span>
+          {seats?.left === 0
+            ? (he ? "להצטרפות לרשימת ההמתנה" : "Join the waitlist")
+            : (he ? `לפרטים והרשמה ל־${label}` : `Get details & register for ${label}`)}
+        </span>
+        <i aria-hidden>{he ? "←" : "→"}</i>
+      </button>
     </>
   );
 }

@@ -19,12 +19,19 @@ export default function RevealText({
   return (
     <Tag className={`rm-reveal ${className}`}>
       {tokens.map((tok, i) => (
-        <span className="rm-reveal__mask" key={i}>
+        /* The in-view trigger sits on the (always visible) mask. On the inner span it
+           never fires: that span starts translated out of the mask's overflow clip,
+           so the browser reports it as never intersecting the viewport. */
+        <motion.span
+          className="rm-reveal__mask"
+          key={i}
+          initial="hidden"
+          whileInView="shown"
+          viewport={{ once: true, amount: 0.5 }}
+        >
           <motion.span
             className="rm-reveal__inner"
-            initial={{ y: "110%" }}
-            whileInView={{ y: "0%" }}
-            viewport={{ once: true, amount: 0.5 }}
+            variants={{ hidden: { y: "110%" }, shown: { y: "0%" } }}
             transition={{
               duration: 0.9,
               ease: [0.22, 1, 0.36, 1],
@@ -34,7 +41,7 @@ export default function RevealText({
             {tok}
           </motion.span>
           {i < tokens.length - 1 && mode === "words" ? " " : ""}
-        </span>
+        </motion.span>
       ))}
     </Tag>
   );

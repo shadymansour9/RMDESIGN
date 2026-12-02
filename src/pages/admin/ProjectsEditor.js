@@ -397,7 +397,7 @@ function ProjectForm({ project: p, index, total, onChange, onSlugChange, onDelet
           checked={p.showOnHome}
           onChange={(e) => onChange({ showOnHome: e.target.checked })}
         />
-        <span>הצג בפס התמונות בדף הבית</span>
+        <span>הצג בדף הבית (חדר בבניין שבפתיח + פס התמונות)</span>
       </label>
 
       {/* ---------- Cover ---------- */}
