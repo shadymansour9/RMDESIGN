@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
 import RevealText from "../components/RevealText";
+import { ProjectsHero, scrollToSelector } from "../components/DraftHeroes";
 import MagneticButton from "../components/MagneticButton";
 import SEO from "../components/SEO";
 import useProjects from "../hooks/useProjects";
@@ -67,6 +68,21 @@ function ProjectsPage() {
     return map[key] || key || "";
   };
 
+  /* "Selected Works · 2022 — 2024" — the years come from the projects themselves */
+  const heroEyebrow = useMemo(() => {
+    const base = t("projects.heroEyebrow");
+    const years = source
+      .map((p) => parseInt(String(p.year || "").match(/\d{4}/)?.[0], 10))
+      .filter((y) => y > 1990 && y < 2100);
+    if (!years.length) return base;
+    const min = Math.min(...years);
+    const max = Math.max(...years);
+    const range = min === max ? String(min) : `${min} — ${max}`;
+    return /\d{4}\s*[—–-]\s*\d{4}/.test(base)
+      ? base.replace(/\d{4}\s*[—–-]\s*\d{4}/, range)
+      : `${base} · ${range}`;
+  }, [source, t]);
+
   /* Re-run reveal observers as filter changes the rendered set */
   useEffect(() => {
     const fadeElements = document.querySelectorAll(".fade-in");
@@ -89,40 +105,17 @@ function ProjectsPage() {
         path="/projects"
       />
 
-      {/* HERO */}
-      <section className="rm-projects__hero">
-        <motion.div
-          className="rm-projects__hero-bg"
-          style={{ backgroundImage: "url('/images/hero-bg1.jpg')" }}
-          initial={{ scale: 1.15 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 1.6, ease }}
-        />
-        <div className="rm-projects__hero-veil" />
-        <div className="rm-container rm-projects__hero-inner">
-          <motion.span
-            className="rm-eyebrow rm-eyebrow--light"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.3, ease }}
-          >
-            {t("projects.heroEyebrow")}
-          </motion.span>
-          <h1>
-            <RevealText delay={0.45}>{t("projects.heroTitle1")}</RevealText>{" "}
-            <em>
-              <RevealText delay={0.6}>{t("projects.heroTitle2")}</RevealText>
-            </em>
-          </h1>
-          <motion.p
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 1.1, ease }}
-          >
-            {t("projects.heroBody")}
-          </motion.p>
-        </div>
-      </section>
+      {/* HERO — project covers cycle as numbered drawing sheets */}
+      <ProjectsHero
+        lang={lang}
+        items={projects.map((p) => ({ ...p, category: categoryLabel(p.categoryKey) }))}
+        eyebrow={heroEyebrow}
+        title1={t("projects.heroTitle1")}
+        title2={t("projects.heroTitle2")}
+        body={t("projects.heroBody")}
+        cta={lang === "he" ? "לכל הפרויקטים" : "Browse all projects"}
+        onBrowse={() => scrollToSelector(".rm-projects__filter-wrap")}
+      />
 
       {/* FILTER BAR */}
       <section className="rm-projects__filter-wrap">

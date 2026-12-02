@@ -382,7 +382,7 @@ function FormPage() {
             </div>
           </div>
           <div className="rm-form-page__social">
-            <a href="https://www.instagram.com/rasha_designstudio_?igsh=aW9kNHV0Z3RkajNu" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
+            <a href="https://www.instagram.com/rm.career/" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
             <a href="https://www.linkedin.com/in/rasha-mansour-731184204" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
           </div>
         </div>

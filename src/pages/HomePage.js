@@ -29,8 +29,9 @@ function HomePage() {
 
   /* ---------- Showcase + stats ---------- */
   const { projects } = useProjects();
+  // All projects that have a cover image (the admin order is kept).
   const showcase = projects
-    .filter((p) => p.showOnHome && p.cover)
+    .filter((p) => p.cover)
     .map((p) => ({
       id: p.id,
       title: pickLang(p.title, lang),
@@ -129,13 +130,15 @@ function HomePage() {
       />
 
       {/* ============== IMAGE MARQUEE SHOWCASE ============== */}
-      <section className="rm-section rm-showcase">
-        <div className="rm-container rm-showcase__head">
-          <span className="rm-eyebrow">{t("home.showcaseEyebrow")}</span>
-          <h2 className="rm-showcase__title">{t("home.showcaseTitle")}</h2>
-        </div>
-        <ImageMarquee items={showcase} speed={55} />
-      </section>
+      {showcase.length > 0 && (
+        <section className="rm-section rm-showcase">
+          <div className="rm-container rm-showcase__head">
+            <span className="rm-eyebrow">{t("home.showcaseEyebrow")}</span>
+            <h2 className="rm-showcase__title">{t("home.showcaseTitle")}</h2>
+          </div>
+          <ImageMarquee items={showcase} speed={Math.max(40, showcase.length * 7)} />
+        </section>
+      )}
 
       {/* ============== PROCESS ============== */}
       <Process />
@@ -162,7 +165,7 @@ function HomePage() {
           </div>
 
           <div className="rm-footer__social">
-            <a href="https://www.instagram.com/rasha_designstudio_?igsh=aW9kNHV0Z3RkajNu" target="_blank" rel="noopener noreferrer">Instagram</a>
+            <a href="https://www.instagram.com/rm.career/" target="_blank" rel="noopener noreferrer">Instagram</a>
             <a href="https://www.linkedin.com/in/rasha-mansour-731184204" target="_blank" rel="noopener noreferrer">LinkedIn</a>
           </div>
         </div>

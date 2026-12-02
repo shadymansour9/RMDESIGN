@@ -1,8 +1,8 @@
-import React, { useRef } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
-import { motion, useScroll, useTransform } from "framer-motion";
-import RevealText from "../components/RevealText";
+import { motion } from "framer-motion";
 import SEO from "../components/SEO";
+import { AwardsHero, scrollToSelector } from "../components/DraftHeroes";
 import "../styleSheets/CompetitionPage.css";
 
 const ease = [0.22, 1, 0.36, 1];
@@ -10,14 +10,6 @@ const ease = [0.22, 1, 0.36, 1];
 function CompetitionPage() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.startsWith("he") ? "he" : "en";
-
-  const heroRef = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-  const heroBgY = useTransform(scrollYProgress, [0, 1], ["0%", "18%"]);
-  const heroBgScale = useTransform(scrollYProgress, [0, 1], [1, 1.15]);
 
   const galleryItems = [
     { src: "/images/zak1.jpg", alt: "Exterior view" },
@@ -33,39 +25,20 @@ function CompetitionPage() {
         path="/competition"
       />
 
-      {/* HERO */}
-      <section ref={heroRef} className="rm-comp__hero">
-        <motion.div
-          className="rm-comp__hero-bg"
-          style={{
-            y: heroBgY,
-            scale: heroBgScale,
-            backgroundImage: "url('/images/zak1.jpg')",
-          }}
-        />
-        <div className="rm-comp__hero-veil" />
-        <div className="rm-container rm-comp__hero-inner">
-          <motion.div
-            className="rm-comp__badge"
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.7, delay: 0.3, ease }}
-          >
-            {t("competition.badge")}
-          </motion.div>
-          <h1 className="rm-comp__title">
-            <RevealText delay={0.5}>{t("competition.title")}</RevealText>
-          </h1>
-          <motion.p
-            className="rm-comp__sub"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 1.1, ease }}
-          >
-            {t("competition.subtitle")}
-          </motion.p>
-        </div>
-      </section>
+      {/* HERO — the competition board: line sketch → render, then the 2nd-place stamp */}
+      <AwardsHero
+        lang={lang}
+        badge={t("competition.badge")}
+        title={t("competition.title")}
+        subtitle={t("competition.subtitle")}
+        meta={[
+          { label: t("competition.locationHeading"), value: t("competition.location") },
+          { label: lang === "he" ? "שטח" : "Area", value: t("competition.area").replace(/^[^:]*:\s*/, "") },
+          { label: lang === "he" ? "שנה" : "Year", value: t("competition.year").replace(/^[^:]*:\s*/, "") },
+        ]}
+        cta={lang === "he" ? "לסרטון ולגלריה" : "Watch the project"}
+        onWatch={() => scrollToSelector(".rm-comp__overview")}
+      />
 
       {/* CONTENT */}
       <div className="rm-comp__content">
@@ -145,7 +118,7 @@ function CompetitionPage() {
             <p>{lang === "he" ? "מייסדת · RM Design Studio" : "Founder · RM Design Studio"}</p>
           </div>
           <div className="rm-comp__footer-social">
-            <a href="https://www.instagram.com/rasha_designstudio_?igsh=aW9kNHV0Z3RkajNu" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
+            <a href="https://www.instagram.com/rm.career/" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
             <a href="https://www.linkedin.com/in/rasha-mansour-731184204" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
           </div>
         </div>

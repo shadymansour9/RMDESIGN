@@ -1,10 +1,11 @@
-import React, { useRef } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
 import { useTranslation, Trans } from "react-i18next";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion } from "framer-motion";
 import RevealText from "../components/RevealText";
 import MagneticButton from "../components/MagneticButton";
 import SEO from "../components/SEO";
+import { AboutHero } from "../components/DraftHeroes";
 import "../styleSheets/AboutPage.css";
 
 const ease = [0.22, 1, 0.36, 1];
@@ -12,14 +13,6 @@ const ease = [0.22, 1, 0.36, 1];
 function AboutPage() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.startsWith("he") ? "he" : "en";
-
-  const heroRef = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-  const heroBgY = useTransform(scrollYProgress, [0, 1], ["0%", "18%"]);
-  const heroBgScale = useTransform(scrollYProgress, [0, 1], [1, 1.15]);
 
   const disciplines = [
     { num: "01", title: t("about.disc1Title"), body: t("about.disc1Body") },
@@ -40,36 +33,21 @@ function AboutPage() {
         }
       />
 
-      {/* HERO */}
-      <section ref={heroRef} className="rm-about__hero">
-        <motion.div
-          className="rm-about__hero-bg"
-          style={{
-            y: heroBgY,
-            scale: heroBgScale,
-            backgroundImage: "url('/images/hero-bg1.jpg')",
-          }}
-        />
-        <div className="rm-about__hero-veil" />
-        <div className="rm-container rm-about__hero-inner">
-          <motion.span
-            className="rm-eyebrow rm-eyebrow--light"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.3, ease }}
-          >
-            {t("about.heroEyebrow")}
-          </motion.span>
-          <h1>
-            <RevealText delay={0.45}>{t("about.heroTitle1")}</RevealText>{" "}
-            <em>
-              <RevealText delay={0.6}>{t("about.heroTitleEm")}</RevealText>
-            </em>
-            <br />
-            <RevealText delay={0.85}>{t("about.heroTitle2")}</RevealText>
-          </h1>
-        </div>
-      </section>
+      {/* HERO — a render annotated with light · proportion · material, plus the studio in numbers */}
+      <AboutHero
+        lang={lang}
+        eyebrow={t("about.heroEyebrow")}
+        title1={t("about.heroTitle1")}
+        titleEm={t("about.heroTitleEm")}
+        title2={t("about.heroTitle2")}
+        quote={t("about.introQuote")}
+        stats={[
+          { value: 6, suffix: "+", label: t("home.statYearsLabel") },
+          { value: 30, suffix: "+", label: t("home.statProjectsLabel") },
+          { value: 4, suffix: "", label: t("home.statDisciplinesLabel") },
+          { value: 100, suffix: "%", label: t("home.statHandcraftedLabel") },
+        ]}
+      />
 
       {/* INTRO */}
       <section className="rm-about__intro">
@@ -172,7 +150,7 @@ function AboutPage() {
               <Trans i18nKey="about.founderBio" components={{ em: <em /> }} />
             </p>
             <div className="rm-about__founder-social">
-              <a href="https://www.instagram.com/rasha_designstudio_?igsh=aW9kNHV0Z3RkajNu" target="_blank" rel="noopener noreferrer">
+              <a href="https://www.instagram.com/rm.career/" target="_blank" rel="noopener noreferrer">
                 Instagram <span>↗</span>
               </a>
               <a href="https://www.linkedin.com/in/rasha-mansour-731184204" target="_blank" rel="noopener noreferrer">
