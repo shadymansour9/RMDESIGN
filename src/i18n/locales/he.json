@@ -53,7 +53,7 @@
     "statHandcraftedLabel": "תכנון אישי",
     "statHandcraftedCaption": "כל פרט מקבל תשומת לב.",
     "showcaseEyebrow": "פרויקטים נבחרים",
-    "showcaseTitle": "תיק עבודות מתפתח.",
+    "showcaseTitle": "הפרויקטים שלנו.",
     "processEyebrow": "השיטה שלנו",
     "processTitle": "איך פרויקט <em>הופך</em> למקום.",
     "process1Title": "הקשבה",
@@ -77,9 +77,9 @@
     "location": "חיפה · ישראל"
   },
   "projects": {
-    "heroEyebrow": "Selected Works · 2022 — 2024",
-    "heroTitle1": "תיק",
-    "heroTitle2": "עבודות",
+    "heroEyebrow": "עיצוב פנים ואדריכלות · 2022 — 2024",
+    "heroTitle1": "פרויקטים",
+    "heroTitle2": "נבחרים",
     "heroBody": "אוסף מצומצם של פרויקטים נבחרים — דירות, משרדים, חללים מסחריים ופרויקטי אירוח — כל אחד מהם פרי דיאלוג בין מקום, אנשים וחומר.",
     "viewProject": "צפייה בפרויקט",
     "ctaEyebrow": "פרויקט בראש?",

@@ -5,7 +5,10 @@
   pointer-events: none;
   z-index: 9999;
   will-change: transform;
+  opacity: 0;
 }
+
+.rm-cursor.is-visible { opacity: 1; }
 
 .rm-cursor--dot {
   width: 6px;
